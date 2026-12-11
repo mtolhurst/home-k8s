@@ -43,7 +43,7 @@ spec:
             path: /mnt/nas/backups/home-assistant
       containers:
         - name: ha
-          image: homeassistant/home-assistant:2026.12.0
+          image: homeassistant/home-assistant:2026.12.1
           resources:
             requests:
               memory: 256Mi
