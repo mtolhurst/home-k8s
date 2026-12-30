@@ -13,6 +13,10 @@ spec:
       prune: true 
       selfHeal: true
       allowEmpty: false 
+    managedNamespaceMetadata:
+      labels:
+        kubernetes.io/metadata.name: multimedia
+        pod-security.kubernetes.io/enforce: privileged
   destination:
     namespace: multimedia
     server: {{ .Values.spec.destination.server }}
