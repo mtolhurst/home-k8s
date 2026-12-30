@@ -1,3 +1,29 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tdarr-data-pvc
+  labels:
+    backup: daily
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tdarr-cache-pvc
+spec:
+  storageClassName: longhorn-no-replica
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+---
 # Deployment: Main Server + Internal Node
 apiVersion: apps/v1
 kind: Deployment
@@ -261,3 +287,78 @@ spec:
               mountPropagation: HostToContainer
             - name: tmp
               mountPath: /temp
+---
+# Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: tdarr
+spec:
+  ports:
+    - port: 80
+      protocol: TCP
+      targetPort: http
+      name: http
+  selector:
+    app: tdarr
+    component: main
+  type: ClusterIP
+---
+# Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: tdarr-server
+spec:
+  ports:
+    - port: 8266
+      protocol: TCP
+      targetPort: server
+      name: tdarr-server
+  selector:
+    app: tdarr
+    component: main
+  type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  annotations:
+    cert-manager.io/cluster-issuer: dns-issuer
+  name: sonarr-gateway
+spec:
+  gatewayClassName: eg
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: sonarr.k8s.tolly-home.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+        - kind: Secret
+          name: sonarr-https
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: backend-tdarr
+spec:
+  parentRefs:
+    - name: tdarr-gateway
+  hostnames:
+    - tdarr.k8s.tolly-home.com
+  rules:
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: tdarr
+          port: 80
+          weight: 1
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+      timeouts:
+        request: "60s"
+
