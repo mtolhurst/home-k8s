@@ -97,7 +97,10 @@ spec:
               fi && \
               rm -rf /var/lib/apt/lists/* && \
               echo "user_allow_other" >> /etc/fuse.conf && \
-              exec /app/data/bin/fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
+              PROTO="nfs" && \
+              NFS_HOST="nas.kube.home" && \
+              NFS_PATH="/mnt/nas/media" && \
+              exec /app/data/bin/fuse-nfs -F -U 1000 -G 1000 -n "${PROTO}://${NFS_HOST}${NFS_PATH}" -m /media -a
           securityContext:
             privileged: true
           startupProbe:
@@ -248,7 +251,10 @@ spec:
               fi && \
               rm -rf /var/lib/apt/lists/* && \
               echo "user_allow_other" >> /etc/fuse.conf && \
-              exec /app/data/bin/fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
+              PROTO="nfs" && \
+              NFS_HOST="nas.kube.home" && \
+              NFS_PATH="/mnt/nas/media" && \
+              exec /app/data/bin/fuse-nfs -F -U 1000 -G 1000 -n "${PROTO}://${NFS_HOST}${NFS_PATH}" -m /media -a
           securityContext:
             privileged: true
           startupProbe:
