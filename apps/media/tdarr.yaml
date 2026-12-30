@@ -81,7 +81,8 @@ spec:
             - sh
             - -c
             - |
-              apk add --no-cache fuse fuse-nfs && \
+              apt-get update && \
+              apt-get install -y --no-install-recommends fuse-nfs && \
               exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000&version=4 -m /media -o allow_other'
           securityContext:
             privileged: true
@@ -214,7 +215,8 @@ spec:
             - sh
             - -c
             - |
-              apk add --no-cache fuse fuse-nfs && \
+              apt-get update && \
+              apt-get install -y --no-install-recommends fuse-nfs && \
               exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000&version=4 -m /media -o allow_other'
           securityContext:
             privileged: true
