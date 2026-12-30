@@ -72,7 +72,6 @@ spec:
           emptyDir: {}
         - name: tmp
           persistentVolumeClaim:
-            claimName: tdarr-cache-pvc
       initContainers:
         - name: nfs-sidecar
           image: debian:bookworm-slim
@@ -82,23 +81,33 @@ spec:
             - -c
             - |
               apt-get update && \
-              apt-get install -y --no-install-recommends \
-                git ca-certificates build-essential autoconf automake libtool pkg-config libfuse-dev libnfs-dev fuse && \
-              git clone --depth 1 https://github.com /tmp/fuse-nfs && \
-              cd /tmp/fuse-nfs && \
-              ./setup.sh && ./configure && make && \
-              cp fuse/fuse-nfs /usr/local/bin/fuse-nfs && \
-              cd / && rm -rf /tmp/fuse-nfs && \
+              apt-get install -y --no-install-recommends libfuse2 libnfs13 fuse && \
+              if [ ! -x /app/data/bin/fuse-nfs ]; then
+                apt-get install -y --no-install-recommends \
+                  git ca-certificates build-essential autoconf automake libtool pkg-config libfuse-dev libnfs-dev && \
+                HOST="github.com" && \
+                OWNER="sahlberg" && \
+                REPO="fuse-nfs" && \
+                git clone --depth 1 "https://${HOST}/${OWNER}/${REPO}.git" /tmp/fuse-nfs && \
+                cd /tmp/fuse-nfs && \
+                ./setup.sh && ./configure && make && \
+                mkdir -p /app/data/bin && \
+                cp fuse/fuse-nfs /app/data/bin/fuse-nfs && \
+                cd / && rm -rf /tmp/fuse-nfs
+              fi && \
+              rm -rf /var/lib/apt/lists/* && \
               echo "user_allow_other" >> /etc/fuse.conf && \
-              exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
+              exec /app/data/bin/fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
           securityContext:
             privileged: true
           startupProbe:
             exec:
               command: ["mountpoint", "-q", "/media"]
-            periodSeconds: 2
-            failureThreshold: 15
+            periodSeconds: 3
+            failureThreshold: 40
           volumeMounts:
+            - name: data
+              mountPath: /app/data
             - name: media
               mountPath: /media
               mountPropagation: Bidirectional
@@ -106,6 +115,7 @@ spec:
             preStop:
               exec:
                 command: ["fusermount", "-uz", "/media"]
+            claimName: tdarr-cache-pvc
       containers:
         - name: tdarr
           resources:
@@ -214,32 +224,42 @@ spec:
         - name: tmp
           persistentVolumeClaim:
             claimName: tdarr-cache-pvc
-      initContainers:
-        - name: nfs-sidecar
-          image: debian:bookworm-slim
-          restartPolicy: Always
-          command:
-            - sh
-            - -c
-            - |
-              apt-get update && \
-              apt-get install -y --no-install-recommends \
-                git ca-certificates build-essential autoconf automake libtool pkg-config libfuse-dev libnfs-dev fuse && \
-              git clone --depth 1 https://github.com /tmp/fuse-nfs && \
-              cd /tmp/fuse-nfs && \
-              ./setup.sh && ./configure && make && \
-              cp fuse/fuse-nfs /usr/local/bin/fuse-nfs && \
-              cd / && rm -rf /tmp/fuse-nfs && \
-              echo "user_allow_other" >> /etc/fuse.conf && \
-              exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
-          securityContext:
-            privileged: true
-          startupProbe:
-            exec:
-              command: ["mountpoint", "-q", "/media"]
-            periodSeconds: 2
-            failureThreshold: 15
+          initContainers:
+            - name: nfs-sidecar
+              image: debian:bookworm-slim
+              restartPolicy: Always
+              command:
+                - sh
+                - -c
+                - |
+                  apt-get update && \
+                  apt-get install -y --no-install-recommends libfuse2 libnfs13 fuse && \
+                  if [ ! -x /app/data/bin/fuse-nfs ]; then
+                    apt-get install -y --no-install-recommends \
+                      git ca-certificates build-essential autoconf automake libtool pkg-config libfuse-dev libnfs-dev && \
+                    HOST="github.com" && \
+                    OWNER="sahlberg" && \
+                    REPO="fuse-nfs" && \
+                    git clone --depth 1 "https://${HOST}/${OWNER}/${REPO}.git" /tmp/fuse-nfs && \
+                    cd /tmp/fuse-nfs && \
+                    ./setup.sh && ./configure && make && \
+                    mkdir -p /app/data/bin && \
+                    cp fuse/fuse-nfs /app/data/bin/fuse-nfs && \
+                    cd / && rm -rf /tmp/fuse-nfs
+                  fi && \
+                  rm -rf /var/lib/apt/lists/* && \
+                  echo "user_allow_other" >> /etc/fuse.conf && \
+                  exec /app/data/bin/fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
+              securityContext:
+                privileged: true
+              startupProbe:
+                exec:
+                  command: ["mountpoint", "-q", "/media"]
+                periodSeconds: 3
+                failureThreshold: 40
           volumeMounts:
+            - name: data
+              mountPath: /app/data
             - name: media
               mountPath: /media
               mountPropagation: Bidirectional
@@ -247,6 +267,7 @@ spec:
             preStop:
               exec:
                 command: ["fusermount", "-uz", "/media"]
+
       containers:
         - name: tdarr
           resources:
