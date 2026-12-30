@@ -82,8 +82,15 @@ spec:
             - -c
             - |
               apt-get update && \
-              apt-get install -y --no-install-recommends fuse-nfs && \
-              exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000&version=4 -m /media -o allow_other'
+              apt-get install -y --no-install-recommends \
+                git ca-certificates build-essential autoconf automake libtool pkg-config libfuse-dev libnfs-dev fuse && \
+              git clone --depth 1 https://github.com /tmp/fuse-nfs && \
+              cd /tmp/fuse-nfs && \
+              ./setup.sh && ./configure && make && \
+              cp fuse/fuse-nfs /usr/local/bin/fuse-nfs && \
+              cd / && rm -rf /tmp/fuse-nfs && \
+              echo "user_allow_other" >> /etc/fuse.conf && \
+              exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
           securityContext:
             privileged: true
           startupProbe:
@@ -216,8 +223,15 @@ spec:
             - -c
             - |
               apt-get update && \
-              apt-get install -y --no-install-recommends fuse-nfs && \
-              exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000&version=4 -m /media -o allow_other'
+              apt-get install -y --no-install-recommends \
+                git ca-certificates build-essential autoconf automake libtool pkg-config libfuse-dev libnfs-dev fuse && \
+              git clone --depth 1 https://github.com /tmp/fuse-nfs && \
+              cd /tmp/fuse-nfs && \
+              ./setup.sh && ./configure && make && \
+              cp fuse/fuse-nfs /usr/local/bin/fuse-nfs && \
+              cd / && rm -rf /tmp/fuse-nfs && \
+              echo "user_allow_other" >> /etc/fuse.conf && \
+              exec fuse-nfs -f -n 'nfs://nas.kube.home/mnt/nas/media?uid=1000&gid=1000' -m /media -a
           securityContext:
             privileged: true
           startupProbe:
