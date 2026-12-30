@@ -321,19 +321,19 @@ kind: Gateway
 metadata:
   annotations:
     cert-manager.io/cluster-issuer: dns-issuer
-  name: sonarr-gateway
+  name: tdarr-gateway
 spec:
   gatewayClassName: eg
   listeners:
     - name: https
       protocol: HTTPS
       port: 443
-      hostname: sonarr.k8s.tolly-home.com
+      hostname: tdarr.k8s.tolly-home.com
       tls:
         mode: Terminate
         certificateRefs:
         - kind: Secret
-          name: sonarr-https
+          name: tdarr-https
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
