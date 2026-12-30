@@ -115,7 +115,6 @@ spec:
             preStop:
               exec:
                 command: ["fusermount", "-uz", "/media"]
-            claimName: tdarr-cache-pvc
       containers:
         - name: tdarr
           resources:
@@ -257,16 +256,16 @@ spec:
               command: ["mountpoint", "-q", "/media"]
             periodSeconds: 3
             failureThreshold: 40
-      volumeMounts:
-        - name: data
-          mountPath: /app/data
-        - name: media
-          mountPath: /media
-          mountPropagation: Bidirectional
-      lifecycle:
-        preStop:
-          exec:
-            command: ["fusermount", "-uz", "/media"]
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: media
+              mountPath: /media
+              mountPropagation: Bidirectional
+          lifecycle:
+            preStop:
+              exec:
+                command: ["fusermount", "-uz", "/media"]
       containers:
         - name: tdarr
           resources:
