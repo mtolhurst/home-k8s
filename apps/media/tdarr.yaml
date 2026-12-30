@@ -100,7 +100,7 @@ spec:
               PROTO="nfs" && \
               NFS_HOST="nas.kube.home" && \
               NFS_PATH="/mnt/nas/media" && \
-              exec /app/data/bin/fuse-nfs -F -U 1000 -G 1000 -n "${PROTO}://${NFS_HOST}${NFS_PATH}" -m /media -a
+              exec /app/data/bin/fuse-nfs -F -U 1000 -G 1000 -n "${PROTO}://${NFS_HOST}${NFS_PATH}&version=4" -m /media -a
           securityContext:
             privileged: true
           startupProbe:
@@ -254,7 +254,7 @@ spec:
               PROTO="nfs" && \
               NFS_HOST="nas.kube.home" && \
               NFS_PATH="/mnt/nas/media" && \
-              exec /app/data/bin/fuse-nfs -F -U 1000 -G 1000 -n "${PROTO}://${NFS_HOST}${NFS_PATH}" -m /media -a
+              exec /app/data/bin/fuse-nfs -F -U 1000 -G 1000 -n "${PROTO}://${NFS_HOST}${NFS_PATH}&version=4" -m /media -a
           securityContext:
             privileged: true
           startupProbe:
