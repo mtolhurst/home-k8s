@@ -1,30 +1,4 @@
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: tdarr-data-pvc
-  labels:
-    backup: daily
-spec:
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 1Gi
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: tdarr-cache-pvc
-spec:
-  storageClassName: longhorn-no-replica
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 50Gi
----
-# Deployment
+# Deployment: Main Server + Internal Node
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -69,16 +43,43 @@ spec:
           persistentVolumeClaim:
             claimName: tdarr-data-pvc
         - name: media
-          persistentVolumeClaim:
-            claimName:  media-nfs
+          emptyDir: {}
         - name: tmp
           persistentVolumeClaim:
             claimName: tdarr-cache-pvc
+      initContainers:
+        - name: nfs-sidecar
+          image: rclone/rclone:latest
+          restartPolicy: Always
+          args:
+            - mount
+            - ":nfs:/mnt/nas/media"
+            - /media
+            - "--nfs-host=nas.kube.home"
+            - "--vfs-cache-mode=writes"
+            - "--allow-other"
+            - "--uid=1000"
+            - "--gid=1000"
+          securityContext:
+            privileged: true
+          startupProbe:
+            exec:
+              command: ["mountpoint", "-q", "/media"]
+            periodSeconds: 2
+            failureThreshold: 15
+          volumeMounts:
+            - name: media
+              mountPath: /media
+              mountPropagation: Bidirectional
+          lifecycle:
+            preStop:
+              exec:
+                command: ["fusermount", "-uz", "/media"]
       containers:
         - name: tdarr
           resources:
             requests:
-              gpu.intel.com/i915: 1 # ensuring this is scheduled on a node with GPU
+              gpu.intel.com/i915: 1
             limits:
               gpu.intel.com/i915: 1 # ensuring this is scheduled on a node with GPU
           image: ghcr.io/haveagitgat/tdarr:3.14.00
@@ -129,10 +130,11 @@ spec:
               subPath: configs/
             - name: media
               mountPath: /media
+              mountPropagation: HostToContainer
             - name: tmp
               mountPath: /temp
 ---
-# Deployment
+# Deployment: Worker 1
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -177,16 +179,43 @@ spec:
           persistentVolumeClaim:
             claimName: tdarr-data-pvc
         - name: media
-          persistentVolumeClaim:
-            claimName:  media-nfs
+          emptyDir: {}
         - name: tmp
           persistentVolumeClaim:
             claimName: tdarr-cache-pvc
+      initContainers:
+        - name: nfs-sidecar
+          image: rclone/rclone:latest
+          restartPolicy: Always
+          args:
+            - mount
+            - ":nfs:/mnt/nas/media"
+            - /media
+            - "--nfs-host=nas.kube.home"
+            - "--vfs-cache-mode=writes"
+            - "--allow-other"
+            - "--uid=1000"
+            - "--gid=1000"
+          securityContext:
+            privileged: true
+          startupProbe:
+            exec:
+              command: ["mountpoint", "-q", "/media"]
+            periodSeconds: 2
+            failureThreshold: 15
+          volumeMounts:
+            - name: media
+              mountPath: /media
+              mountPropagation: Bidirectional
+          lifecycle:
+            preStop:
+              exec:
+                command: ["fusermount", "-uz", "/media"]
       containers:
         - name: tdarr
           resources:
             requests:
-              gpu.intel.com/i915: 1 # ensuring this is scheduled on a node with GPU
+              gpu.intel.com/i915: 1
             limits:
               gpu.intel.com/i915: 1 # ensuring this is scheduled on a node with GPU
           image: ghcr.io/haveagitgat/tdarr_node:3.14.00
@@ -229,138 +258,6 @@ spec:
               subPath: configs/
             - name: media
               mountPath: /media
+              mountPropagation: HostToContainer
             - name: tmp
               mountPath: /temp
-# ---
-# # Deployment
-# apiVersion: apps/v1
-# kind: Deployment
-# metadata:
-#   name: tdarr-worker-2
-#   namespace: multimedia
-#   labels:
-#     app: tdarr
-#     component: worker-2
-# spec:
-#   strategy:
-#     type: Recreate
-#   replicas: 1
-#   selector:
-#     matchLabels:
-#       app: tdarr
-#   template:
-#     metadata:
-#       annotations:
-#         kubernetes.io/ingress-bandwidth: "1M"
-#         kubernetes.io/egress-bandwidth: "1M"
-#       labels:
-#         app: tdarr
-#         component: worker-2
-#     spec:
-#       affinity:
-#         podAntiAffinity:
-#           requiredDuringSchedulingIgnoredDuringExecution:
-#           - labelSelector:
-#               matchExpressions:
-#               - key: component
-#                 operator: In
-#                 values:
-#                 - main
-#                 - worker-1
-#               - key: app
-#                 operator: In
-#                 values:
-#                 - tdarr
-#             topologyKey: kubernetes.io/hostname
-#       volumes:
-#         - name: data
-#           persistentVolumeClaim:
-#             claimName: tdarr-data-pvc
-#         - name: media
-#           persistentVolumeClaim:
-#             claimName:  media-nfs
-#         - name: tmp
-#           persistentVolumeClaim:
-#             claimName: tdarr-cache-pvc
-#       containers:
-#         - name: tdarr
-#           resources:
-#             requests:
-#               gpu.intel.com/i915: 1 # ensuring this is scheduled on a node with GPU
-#             limits:
-#               gpu.intel.com/i915: 1 # ensuring this is scheduled on a node with GPU
-#           image: ghcr.io/haveagitgat/tdarr_node:2.86.01
-#           env:
-#             - name: TZ
-#               value: Australia/Sydney
-#             - name: PUID
-#               value: "1000"
-#             - name: PGID
-#               value: "1000"
-#             - name: serverIP
-#               value: tdarr-server
-#             - name: serverPort
-#               value: "8266"
-#             - name: nodeType
-#               value: mapped
-#             - name: inContainer
-#               value: "true"
-#             - name: ffmpegVersion
-#               value: "7"
-#             - name: nodeName
-#               value: worker2
-#             - name: auth
-#               value: "false"
-#             - name: maxLogSizeMB
-#               value: "10"
-#             - name: pollInterval
-#               value: "2000"
-#             - name: startPaused
-#               value: "false"
-#             - name: transcodegpuWorkers
-#               value: "1"
-#             - name: transcodecpuWorkers
-#               value: "1"
-#             - name: healthcheckcpuWorkers
-#               value: "1"
-#           volumeMounts:
-#             - name: data
-#               mountPath: /app/configs
-#               subPath: configs/
-#             - name: media
-#               mountPath: /media
-#             - name: tmp
-#               mountPath: /temp
----
-# Service
-apiVersion: v1
-kind: Service
-metadata:
-  name: tdarr
-spec:
-  ports:
-    - port: 80
-      protocol: TCP
-      targetPort: http
-      name: http
-  selector:
-    app: tdarr
-    component: main
-  type: LoadBalancer
----
-# Service
-apiVersion: v1
-kind: Service
-metadata:
-  name: tdarr-server
-spec:
-  ports:
-    - port: 8266
-      protocol: TCP
-      targetPort: server
-      name: tdarr-server
-  selector:
-    app: tdarr
-    component: main
-  type: ClusterIP
----
