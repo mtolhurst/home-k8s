@@ -75,7 +75,7 @@ spec:
             claimName: tdarr-cache-pvc
       initContainers:
         - name: nfs-sidecar
-          image: alpine:latest
+          image: debian:bookworm-slim
           restartPolicy: Always
           command:
             - sh
@@ -208,7 +208,7 @@ spec:
             claimName: tdarr-cache-pvc
       initContainers:
         - name: nfs-sidecar
-          image: alpine:latest
+          image: debian:bookworm-slim
           restartPolicy: Always
           command:
             - sh
