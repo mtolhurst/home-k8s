@@ -43,8 +43,8 @@ spec:
   template:
     metadata:
       annotations:
-        kubernetes.io/ingress-bandwidth: "1M"
-        kubernetes.io/egress-bandwidth: "1M"
+        kubernetes.io/ingress-bandwidth: "20M"
+        kubernetes.io/egress-bandwidth: "20M"
       labels:
         app: tdarr
         component: main
@@ -177,8 +177,8 @@ spec:
   template:
     metadata:
       annotations:
-        kubernetes.io/ingress-bandwidth: "1M"
-        kubernetes.io/egress-bandwidth: "1M"
+        kubernetes.io/ingress-bandwidth: "20M"
+        kubernetes.io/egress-bandwidth: "20M"
       labels:
         app: tdarr
         component: worker-1
