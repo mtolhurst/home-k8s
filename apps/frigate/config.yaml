@@ -10,6 +10,8 @@ metadata:
     name: frigate
 data:
   config.yaml: |
+    tls:
+      enabled: false
     mqtt:
       host: mqtt.home
       port: 1883
@@ -33,6 +35,7 @@ data:
         candidates:
           - 10.2.16.13:8555
           - frigate.home:8555
+          - frigate-webrtc.k8s.tolly-home.com:8555
       ffmpeg:
         volume: -af "volume=10dB"
       streams:
