@@ -56,7 +56,7 @@ data:
             icon: immich
             href: https://immich.k8s.tolly-home.com
             description: Photos
-        - Immich frame
+        - Immich-frame
             icon: immich
             description: Slideshow for photo frames
             href: https://immich-frame.k8s.tolly-home.com
